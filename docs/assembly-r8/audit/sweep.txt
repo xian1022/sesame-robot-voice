@@ -1,0 +1,20 @@
+foot broad / confirmed 77 0 []
+tray motor warnings [] []
+FL tray candidates 258 servo vs frame/door hip warning (153, 180)
+tray motor warnings [] []
+FL minimum foot bounding-box gap 9.378 (180, 147) upper leg vertical gap 16.292
+foot broad / confirmed 0 0 []
+tray motor warnings [] []
+FR tray candidates 0 servo vs frame/door hip warning (0, 26)
+tray motor warnings [] []
+FR minimum foot bounding-box gap 11.897 (180, 36) upper leg vertical gap 16.292
+foot broad / confirmed 0 0 []
+tray motor warnings [] []
+RL tray candidates 181 servo vs frame/door hip warning (0, 48)
+tray motor warnings [] []
+RL minimum foot bounding-box gap 11.654 (0, 0) upper leg vertical gap 16.292
+foot broad / confirmed 0 0 []
+tray motor warnings [] []
+RR tray candidates 50 servo vs frame/door hip warning (129, 180)
+tray motor warnings [] []
+RR minimum foot bounding-box gap 8.989 (180, 151) upper leg vertical gap 16.292

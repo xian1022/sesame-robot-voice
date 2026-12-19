@@ -1,0 +1,67 @@
+existing STEP proxy contact SG90_-_Micro_Servo_9g_-_Tower_Pro_v4_1 851.4281 851.428
+existing STEP proxy contact SG90_-_Micro_Servo_9g_-_Tower_Pro_v4_2 851.4281 851.4281
+existing STEP proxy contact SG90_-_Micro_Servo_9g_-_Tower_Pro_v4_3 831.6249 831.6249
+existing STEP proxy contact SG90_-_Micro_Servo_9g_-_Tower_Pro_v4_4 820.2369 816.4184
+existing STEP proxy contact femur-joint-L1_1 1.2551 1.2551
+existing STEP proxy contact femur-joint-L2_2 1.1719 1.1719
+existing STEP proxy contact femur-joint-R1_1 1.2551 1.2551
+existing STEP proxy contact femurjoint-R2_2 1.1719 1.1719
+relaxed KCD1 contact 7.4676
+static pairs 9699
+bond footprint mm2 72.36
+bench: insert separately into open seats 0
+plug insertion on bench 0
+S3 vertical 62.5 0.0
+S3 vertical 62.74 0.0
+S3 vertical 64 0.0
+S3 vertical 64.5 0.0
+Speaker insertion 0
+MAX98357 insertion 0
+lid assembly 0.0
+key access -1 0.0
+USB plug neck -1 0.0
+key access 1 0.0
+USB plug neck 1 0.0
+mic port 0.0
+side duct -2.8 0.0
+side duct 1.0 0.0
+side duct 4.8 0.0
+side duct 8.599999999999998 0.0
+side duct 12.399999999999999 0.0
+side duct 16.2 0.0
+side duct 19.999999999999996 0.0
+side duct 23.799999999999997 0.0
+side duct 27.599999999999998 0.0
+nose duct -3.65 0.0
+nose duct -0.6499999999999999 0.0
+nose duct 2.35 0.0
+nose duct 5.35 0.0
+nose duct 8.35 0.0
+rocker access 58.6 0.0
+45 degree rocker probe 58.6 0.0
+rocker access 65 0
+45 degree rocker probe 65 0
+driver access (-5.999999999999998, -13.85) 0.0
+driver access (-5.999999999999998, 18.55) 0.0
+driver access (53.5, -13.85) 0.0
+driver access (53.5, 18.55) 0.0
+battery insertion 0.0
+door closure 0.0
+battery offset tested 0 -1 0.6
+battery offset tested 0 1 0.55
+battery offset tested 1 -1 1.3
+battery offset tested 1 1 0.95
+battery offset tested 2 -1 0.4
+battery offset tested 2 1 0.45
+plug gauge L2-Plug 0
+plug gauge L4-Plug 0
+plug gauge L3-Plug 0
+plug gauge L1-Plug 0
+plug gauge R2-Plug 0
+plug gauge R4-Plug 0
+plug gauge R3-Plug 0
+plug gauge R1-Plug 0
+tray adhesive land right 103.97
+tray adhesive land centre 21.62
+tray adhesive land rear 22.46
+PASS for modeled dimensions and stated spring exception

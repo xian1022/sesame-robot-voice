@@ -1,0 +1,6 @@
+FL cover estimate 0.985455 near 219 surface 1.2599612984341408
+FR cover estimate 1.6325605 near 23 surface 1.9511514725845303
+RL cover estimate 1.7314978 near 8 surface 1.9755390005169546
+RR cover estimate 0.78227705 near 353 surface 1.0743540104583502
+closest stationary non-servo wire ['RR', 'MP-S2-GND', np.float64(4.889)]
+24 servo ends on proxy surfaces
