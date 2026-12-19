@@ -4,15 +4,22 @@ xiaozhi on an ESP32-S3 N16R8 that voice-controls a [Sesame robot](https://github
 The robot itself (servos + OLED face) is a separate Lolin S2 Mini running the Sesame
 Arduino firmware; this board talks to it over Wi-Fi with `POST /api/command`.
 
-## Wiring (same as bread-compact-wifi)
+## Wiring (bread-compact-wifi pins, amplifier powered from 5V)
 
 | Part | Pin | ESP32-S3 |
 |---|---|---|
 | INMP441 | WS / SCK / SD | GPIO 4 / 5 / 6 |
 | INMP441 | VDD / GND, L/R | 3V3 / GND |
 | MAX98357A | DIN / BCLK / LRC | GPIO 7 / 15 / 16 |
-| MAX98357A | VIN, SD / GND, GAIN | 3V3 / GND |
+| MAX98357A | VIN | 5V pin |
+| MAX98357A | SD / GND, GAIN | 3V3 / GND |
 | Volume + / − | button to GND | GPIO 40 / 39 |
+| Power | 5V pin | MP1584EN output through an SS34 Schottky diode (cathode at the board) |
+
+The MAX98357A's VIN goes to 5V, not 3V3. The board's 3V3 LDO also feeds the ESP32-S3 and
+the microphone, and loud playback can brown it out. The diode keeps USB 5V from flowing
+back into the robot's power rail when you flash over USB. The full power layout is in
+`hardware/bom/voice-control-bom.md`.
 
 No display: the faces are shown on Sesame's own OLED.
 

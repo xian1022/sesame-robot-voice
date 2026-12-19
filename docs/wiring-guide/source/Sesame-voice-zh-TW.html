@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<!--
+  Sesame-voice-zh-TW.png 的原始檔。改完後在專案根目錄用 Chrome 輸出（2880×2000）：
+  chrome --headless=new --hide-scrollbars --force-device-scale-factor=2 --window-size=1440,1000
+         --screenshot=docs/wiring-guide/Sesame-voice-zh-TW.png docs/wiring-guide/source/Sesame-voice-zh-TW.html
+  Sesame-circuit-zh-TW.pdf 第 1 頁也是這張圖，第 2 頁是 Sesame-V3.2-zh-TW.png。
+-->
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>Sesame 雙板語音版 實體電路架構</title>
+<style>
+  @page { size: 1440px 1000px; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1440px; height: 1000px; }
+  body { font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif; background: #eef2f7; color: #1d2a3a; position: relative; overflow: hidden; }
+  .page { position: relative; width: 1440px; height: 1000px; }
+  header { position: absolute; left: 0; top: 0; width: 1440px; height: 108px; background: #13233a; color: #fff; padding: 14px 40px; }
+  header h1 { font-size: 30px; font-weight: 700; letter-spacing: 1px; }
+  header h1 .num { margin-right: 44px; }
+  header p { font-size: 16px; color: #c9d3e0; margin-top: 10px; }
+  .legend { position: absolute; right: 70px; top: 52px; font-size: 15px; color: #dde4ee; display: flex; gap: 26px; }
+  .legend span::before { content: ""; display: inline-block; width: 20px; height: 5px; border-radius: 3px; margin-right: 10px; vertical-align: middle; background: var(--c); }
+  .card { position: absolute; background: #fff; border-radius: 10px; padding: 12px 16px 10px 20px; border-left: 6px solid var(--c); }
+  .card h2 { font-size: 22px; font-weight: 700; color: var(--c); margin-bottom: 6px; }
+  .card p { font-size: 14.5px; line-height: 1.6; }
+  .card p b { color: var(--c); font-weight: 700; }
+  .pwr { --c: #c0392b; }
+  .mcu { --c: #0f6e5a; }
+  .per { --c: #1f5fa8; }
+  .gnd { --c: #5c6b7c; background: #dfe6ef; border-left: none; }
+  .gnd h2 { font-size: 16px; }
+  .gnd p { font-size: 14px; color: #4a5868; }
+  svg { position: absolute; left: 0; top: 0; }
+  .lbl { position: absolute; font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .lbl.r { color: #c0392b; } .lbl.b { color: #1f5fa8; } .lbl.v { color: #7a4fc2; }
+  .warn { position: absolute; left: 40px; top: 628px; width: 948px; height: 48px; background: #fbe8d8; border-radius: 10px; color: #b5481f; font-size: 15.5px; font-weight: 700; padding: 13px 18px; }
+  table { position: absolute; left: 40px; top: 694px; width: 1360px; border-collapse: separate; border-spacing: 0; background: #fff; border-radius: 10px; padding: 6px; font-size: 18px; }
+  td { height: 40px; text-align: center; font-weight: 700; }
+  td:first-child { text-align: left; padding-left: 20px; width: 150px; color: #34465a; }
+  tr:nth-child(2) td { background: #e8eef6; }
+  tr:nth-child(3) td:not(:first-child) { color: #1f5fa8; font-size: 20px; }
+  .notes { position: absolute; left: 40px; top: 842px; width: 1360px; font-size: 15px; }
+  .notes div { display: flex; margin-bottom: 11px; }
+  .notes b { width: 130px; flex: none; color: #0f6e5a; font-size: 16px; }
+  footer { position: absolute; left: 40px; top: 962px; font-size: 13.5px; color: #6b7785; }
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+  <h1><span class="num">SESAME&nbsp;&nbsp;/&nbsp;&nbsp;01</span>雙板語音版 · 實體電路架構</h1>
+  <p>現行手焊配置&nbsp;&nbsp;/&nbsp;&nbsp;機身由 S2 Mini 控制，上蓋 Voice Pod 由獨立 S3 控制。箭頭表示供電或主要訊號方向。電源於 2026-12-19 修訂。</p>
+  <div class="legend"><span style="--c:#f08a7a">直流供電</span><span style="--c:#6aaef0">控制訊號</span><span style="--c:#c3cad3">共地</span><span style="--c:#c9a8f0">Wi-Fi</span></div>
+</header>
+
+<!-- column 1 -->
+<div class="card pwr" style="left:40px;top:138px;width:212px;height:104px">
+  <h2>2S 電池組</h2>
+  <p>7.4 V · 放電 ≥ 3 A<br>有保護板，替代品見 BOM</p>
+</div>
+<div class="card pwr" style="left:40px;top:282px;width:212px;height:100px">
+  <h2>KCD1 總開關</h2>
+  <p>串接電池正極<br>接兩路降壓的 IN+</p>
+</div>
+<div class="card pwr" style="left:40px;top:420px;width:212px;height:100px">
+  <h2 style="font-size:19px">電池監測（選配）</h2>
+  <p>100 kΩ + 33 kΩ 分壓<br>中點 → S2 GPIO 3</p>
+</div>
+<div class="card gnd" style="left:40px;top:536px;width:212px;height:80px;padding:9px 12px">
+  <p><b style="color:#34465a">共地</b>：電池負極、兩路降壓 IN−/OUT−、兩塊板與所有模組地端相連；喇叭不接地。</p>
+</div>
+
+<!-- column 2 -->
+<div class="card pwr" style="left:300px;top:138px;width:262px;height:104px">
+  <h2>A&nbsp;&nbsp;LM2596</h2>
+  <p>OUT+&nbsp;&nbsp;5.0–5.1 V<br><b>只供舵機</b>，不接開發板</p>
+</div>
+<div class="card pwr" style="left:300px;top:272px;width:262px;height:130px">
+  <h2>舵機排針&nbsp;&nbsp;8 × 3</h2>
+  <p>中排接 A，地排接 GND<br>訊號排分開，勿短接<br>並聯 1000 µF / 16 V</p>
+</div>
+<div class="card pwr" style="left:300px;top:440px;width:262px;height:130px">
+  <h2>B&nbsp;&nbsp;MP1584EN</h2>
+  <p>OUT+&nbsp;&nbsp;5.2–5.3 V<br>各經一顆 SS34 供 S2、S3<br>並聯 1000 µF / 16 V</p>
+</div>
+<div class="lbl r" style="left:300px;top:582px">電容正極接 5V，負極接 GND。</div>
+
+<!-- column 3 -->
+<div class="card mcu" style="left:640px;top:138px;width:270px;height:166px">
+  <h2>LOLIN S2 Mini</h2>
+  <p>VBUS 經 SS34 接 B · GND 共地<br>SDA 33 / SCL 35 · 3V3 供 OLED<br>GPIO 3 量電池（選配）<br>8 路獨立 PWM，見下表</p>
+</div>
+<div class="card mcu" style="left:640px;top:440px;width:270px;height:166px">
+  <h2>ESP32-S3&nbsp;&nbsp;N16R8</h2>
+  <p>5V 經 SS34 接 B · GND 共地<br>5V 供功放，3V3 供麥克風<br>BOOT / GPIO0 長按送停<br>短按為對話功能</p>
+</div>
+<div class="lbl v" style="left:720px;top:334px;font-size:16px">2.4 GHz Wi-Fi</div>
+<div class="lbl v" style="left:720px;top:360px;font-size:16px">HTTP /api/command</div>
+<div class="lbl" style="left:720px;top:388px;color:#6b7785;font-weight:400">兩板無訊號線</div>
+
+<!-- column 4 -->
+<div class="card per" style="left:1000px;top:138px;width:400px;height:104px">
+  <h2>MG90S × 8&nbsp;&nbsp;/&nbsp;&nbsp;180°</h2>
+  <p>紅線接 A，棕黑接地<br>橘黃線各接一路 PWM</p>
+</div>
+<div class="card per" style="left:1000px;top:260px;width:400px;height:104px">
+  <h2>SSD1306&nbsp;&nbsp;/&nbsp;&nbsp;128 × 64</h2>
+  <p>SDA 33 · SCL 35 · 0x3C<br>VCC 接 S2 的 3V3 / GND</p>
+</div>
+<div class="card per" style="left:1000px;top:382px;width:400px;height:104px">
+  <h2>INMP441&nbsp;&nbsp;/&nbsp;&nbsp;收音</h2>
+  <p>WS 4 · SCK 5 · SD 6 → S3<br>VDD 接 3V3（不可接 5V），L/R、GND 接地</p>
+</div>
+<div class="card per" style="left:1000px;top:504px;width:400px;height:172px">
+  <h2>MAX98357A&nbsp;&nbsp;/&nbsp;&nbsp;播音</h2>
+  <p>DIN 7 · BCLK 15 · LRC 16<br><b>VIN 接 S3 的 5V</b>，SD 接 3V3，GAIN、GND 接地<br>OUT+、OUT− 跨接喇叭兩端<br>喇叭優先 8 Ω / 2 W（4 Ω / 3 W 也可）</p>
+</div>
+
+<svg width="1440" height="1000" viewBox="0 0 1440 1000">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#c0392b" stroke-width="2"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#1f5fa8" stroke-width="2"/></marker>
+    <marker id="av" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#7a4fc2" stroke-width="2"/></marker>
+  </defs>
+  <g fill="none" stroke="#c0392b" stroke-width="3">
+    <!-- battery -> switch -->
+    <path d="M146,242 V278" marker-end="url(#ar)"/>
+    <!-- switch -> divider -->
+    <path d="M146,382 V416" marker-end="url(#ar)"/>
+    <!-- switch -> A and B -->
+    <path d="M252,332 H276"/>
+    <path d="M276,190 V505"/>
+    <path d="M276,190 H296" marker-end="url(#ar)"/>
+    <path d="M276,505 H296" marker-end="url(#ar)"/>
+    <!-- A -> header, A -> servos -->
+    <path d="M431,242 V268" marker-end="url(#ar)"/>
+    <path d="M431,138 V120 H1200 V134" marker-end="url(#ar)"/>
+    <!-- B -> S2 / S3 via SS34 -->
+    <path d="M562,490 H604 V221 H636" marker-end="url(#ar)"/>
+    <path d="M604,490 V540 H636" marker-end="url(#ar)"/>
+    <!-- S3 5V -> MAX VIN -->
+    <path d="M910,596 H996" marker-end="url(#ar)"/>
+  </g>
+  <circle cx="276" cy="332" r="5" fill="#c0392b"/>
+  <circle cx="604" cy="490" r="5" fill="#c0392b"/>
+  <g fill="none" stroke="#1f5fa8" stroke-width="3">
+    <path d="M910,190 H996" marker-end="url(#ab)"/>
+    <path d="M910,280 H950 V312 H996" marker-end="url(#ab)"/>
+    <path d="M910,460 H996" marker-end="url(#ab)"/>
+    <path d="M996,486 H914" marker-end="url(#ab)"/>
+    <path d="M910,560 H996" marker-end="url(#ab)"/>
+  </g>
+  <path d="M700,438 V310" fill="none" stroke="#7a4fc2" stroke-width="3" stroke-dasharray="7 7" marker-end="url(#av)"/>
+</svg>
+
+<div class="lbl r" style="left:160px;top:250px">BAT +</div>
+<div class="lbl r" style="left:160px;top:388px">開關之後</div>
+<div class="lbl r" style="left:565px;top:300px">SS34</div>
+<div class="lbl r" style="left:578px;top:546px">SS34</div>
+<div class="lbl r" style="left:940px;top:600px">5V</div>
+<div class="lbl b" style="left:918px;top:166px">PWM × 8</div>
+<div class="lbl b" style="left:958px;top:282px">I²C</div>
+<div class="lbl b" style="left:916px;top:436px">WS / SCK</div>
+<div class="lbl b" style="left:940px;top:492px">SD</div>
+<div class="lbl b" style="left:938px;top:536px">I²S</div>
+
+<div class="warn">A、B 正輸出不可並聯，S2 不可接 A 路。停止指令依賴網路，無法切斷電源。外接停止鍵尚無腳位（建議 GPIO 41 / 42）。</div>
+
+<table>
+  <tr><td>舵機座</td><td>S0</td><td>S1</td><td>S2</td><td>S3</td><td>S4</td><td>S5</td><td>S6</td><td>S7</td></tr>
+  <tr><td>關節編號</td><td>R1</td><td>R2</td><td>L1</td><td>L2</td><td>R4</td><td>R3</td><td>L3</td><td>L4</td></tr>
+  <tr><td>訊號 GPIO</td><td>1</td><td>2</td><td>4</td><td>6</td><td>8</td><td>10</td><td>13</td><td>14</td></tr>
+</table>
+
+<div class="notes">
+  <div><b>SS34</b><span>蕭特基二極體，有色條的負極端朝開發板。防止插 USB 燒錄時，USB 5V 倒灌進電源線路和舵機。</span></div>
+  <div><b>電池監測</b><span>分壓接在開關之後，8.4 V 滿電時 GPIO 3 約 2.1 V。讀電壓的韌體尚未實作；用沒有保護板的電池時一定要接。</span></div>
+  <div><b>上電前</b><span>先量電池極性及兩路空載電壓，再逐路接負載。接 USB 燒錄前先關電池開關。八軸同動與播音時的電流、壓降及溫升待測。</span></div>
+</div>
+
+<footer>依據&nbsp;&nbsp;&nbsp;voice-control-bom.md（電源架構）&nbsp;&nbsp;/&nbsp;&nbsp;s2-mini-wiring-guide-new.png&nbsp;&nbsp;/&nbsp;&nbsp;sesame-angle-guide.png&nbsp;&nbsp;/&nbsp;&nbsp;sesame-firmware-main.ino&nbsp;&nbsp;/&nbsp;&nbsp;sesame-voice 之 config.h 與 sesame_voice_board.cc</footer>
+</div>
+</body>
+</html>

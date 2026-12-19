@@ -64,7 +64,7 @@ Sesame 是一隻用 ESP32 控制、靠 8 顆舵機走路的小型四足機器人
   - 手焊版建議用 **Lolin S2 Mini**。
   - 不想手焊可以用 **[Sesame Distro Board V3.2](hardware/pcb/README.md)**。**只能選 V3.2**：V3.1、V3.0 無法正常使用，V2、V1 已淘汰。
   - 舵機要 8 顆 **180°** 的 MG90S（建議多買 2 顆備用）。
-  - 電源用 Bambu Lab 14500 7.4V 800mAh 電池加降壓模組。
+  - 電源用 2S 鋰電池（7.4V，持續放電 ≥ 3A）加降壓模組。原作用 Bambu Lab 14500 7.4V 800mAh，台灣買不到時的替代品見 [語音版零件表的電池替代品](hardware/bom/voice-control-bom.md#電池替代品)。
 - **加語音**：再看 [語音版零件表](hardware/bom/voice-control-bom.md)，全部約 NT$3,000。
   - 建議先買「A. 語音模組」那一批，約 NT$800，在麵包板上確認能對話，再買機身零件。
   - **語音版目前只支援 S2 Mini 手焊版**。Distro Board V3.2 的 IO4–7 已經拿來接舵機，和語音模組的 I²S 腳位重疊。
@@ -77,10 +77,12 @@ Sesame 是一隻用 ESP32 控制、靠 8 顆舵機走路的小型四足機器人
 
 - 機身照原作的 [組裝指南](docs/build-guide/README.md) 和 [接線指南](docs/wiring-guide/README.md)。
 - 語音版的整體接線看 [雙板語音版接線圖](docs/wiring-guide/Sesame-voice-zh-TW.png)。重點：
-  - 兩路降壓模組各自供電：LM2596 給機身和舵機，MP1584EN 給 S3。**兩路正輸出不可並聯，GND 全部接在一起。**
-  - INMP441 的 VDD 只能接 3V3。
-  - 降壓模組先不接負載，調到 5.0–5.1V 再接板子。
-  - 接 USB 燒錄前先關電池開關，避免兩路 5V 互灌。
+  - 兩路降壓模組各自供電：LM2596（A 路）**只給舵機**；MP1584EN（B 路）給 S2、OLED、S3 和功放。S2 不能接在 A 路，否則舵機一出力，電壓下降會讓它重開。**兩路正輸出不可並聯，GND 全部接在一起。**
+  - B 路到 S2 VBUS、B 路到 S3 5V 腳，各串一顆 SS34 蕭特基二極體，防止 USB 的 5V 倒灌進電源線路和舵機。
+  - MAX98357A 的 VIN 接 S3 的 5V 腳，不要接 3V3。INMP441 的 VDD 只能接 3V3。OLED 接 S2 的 3V3。
+  - 降壓模組先不接負載，A 路調到 5.0–5.1V，B 路調到 5.2–5.3V（補二極體壓降），再接板子。
+  - 接 USB 燒錄前仍建議先關電池開關。
+  - 完整的電源架構和原因見 [語音版零件表的電源架構](hardware/bom/voice-control-bom.md#電源架構)。
 
 ### 4. 燒錄機身韌體（S2 Mini）
 
