@@ -13,7 +13,7 @@ rear slope of the cover and must stay reachable. The ears move onto the lid.
 
 Holds (see README.md):
   ESP32-S3 N16R8 DevKitC-1 style board (<= 64 x 26 mm), antenna front, USB rear
-  INMP441 mic module (14 x 14 mm) standing in a front slot, port facing forward
+  INMP441 mic module (<= 14 mm, round or square) under the lid, port facing up
   4020 cavity speaker (<= 40.5 x 20.6 x 10 mm), lower bay front, firing down
   MAX98357A breakout (<= 18.2 x 20 mm), lower bay rear
   6x6 mm tact switch (stop button) in a boss on the lid
@@ -44,7 +44,7 @@ X_REAR = 52.0        # pod rear face; the rocker switch housing starts at X~55
 # Part envelopes (measure yours; edit and re-run if they differ).
 S3_LEN, S3_W = 64.5, 26.6       # S3 pocket (board 62.7-64 x 25.4-25.6)
 S3_T = 1.6
-UNDER_BOARD = 11.0              # floor -> board bottom (8.5 mm header pins fit)
+UNDER_BOARD = 11.5              # floor -> board bottom (8.5 mm header pins; speaker <= 9.5 on 1 mm foam)
 OVER_BOARD = 5.0                # board top -> lid underside (module 3.3 mm, mic 3.2 mm)
 MIC_W = 14.4                    # INMP441 recess under the lid, port facing up
 FRONT_ZONE = 3.4                # front wall -> board front edge (lid screw blocks)
@@ -67,8 +67,9 @@ WEDGE_TOP = 8.35      # ...and the wedge reaches this height above the roof
 PILOT = 1.6
 CLEAR = 2.4
 PAD_D = 3.8
-PAD_H = 3.9           # pad thickness incl. floor; M2x5 tip stays 0.2 below the top
-SCREW_DZ = 7.0        # |dz| <= 7: the cover's inner roof is flat only at C-10.3..C+10.6
+PAD_H = 4.5           # pad thickness incl. floor; M2x5 (3.7 mm past the 1.27 roof) leaves 0.8 mm skin
+USB_WALL = 1.0        # rear wall thickness left around the USB opening
+SCREW_DZ = 7.0       # |dz| <= 7: the cover's inner roof is flat only at C-10.3..C+10.6
 
 # ---------------------------------------------------------------- derived
 X1 = X_REAR
@@ -99,7 +100,24 @@ SCREWS = [(X_BAR, C - SCREW_DZ), (X_BAR, C + SCREW_DZ),
           (X_MAX0 + 4.0, C - SCREW_DZ), (X_MAX1 - 4.0, C + SCREW_DZ)]
 AMP_REST = [(X_MAX0 + 4.0, C + SCREW_DZ), (X_MAX1 - 4.0, C - SCREW_DZ)]  # pads, no screw
 WIRE_SLOT = (X_BAR - 1.4, X_BAR + 1.4, C - 3.0, C + 3.0)   # x0,x1,z0,z1
-SPK_GRILLE_X1 = ROOF_X[0] - 1.0   # floor grille only where there is air below
+SPK_GRILLE_X1 = ROOF_X[0] - 0.6   # floor grille only where there is air below
+
+# Speaker acoustics. The 4020 box speaker fires down onto a foam gasket ring, so
+# its front wave goes into a sealed front chamber and leaves the pod through
+# the floor grille (under the visor) and side ports (grooves under the floor),
+# never into the pod where the microphone is. Guides: grille 1-2 mm from the
+# diaphragm, open area >= 20 % of the speaker (40-60 % for the grille itself).
+SPK_FOAM = 1.0        # foam gasket under the speaker rim
+SPK_RIM = 1.5         # gasket seat width around the front chamber
+SPK_CAV = 1.0         # front chamber depth below the floor top (gap = SPK_CAV + SPK_FOAM)
+GRILLE_W, GRILLE_P = 1.4, 2.6       # grille slots (along X) and pitch: 54 % open
+PORT_W, PORT_P, PORT_H = 2.5, 4.0, 1.4   # side port grooves in the floor bottom (0.6 mm ceiling)
+SPK_CH = (X_SPK0 + SPK_RIM, X_SPK1 - SPK_RIM, C - SPK_Z / 2 + SPK_RIM, C + SPK_Z / 2 - SPK_RIM)
+
+# Microphone acoustics (bottom-port INMP441 sealed to the lid with a foam ring).
+# Port depth : diameter < 2 : 1 and a dust mesh over the port (Espressif guide).
+MIC_PORT = 2.0        # through hole in the lid (0.8 mm long after the recess)
+MESH_D, MESH_T = 7.0, 0.3   # pocket for an acoustic dust-mesh disc above the gasket
 
 MIC_X = X_B0 + 26.2 + MIC_W / 2   # behind the WROOM module, ahead of the button
 BUTTON_X = X_B0 + 46.6
@@ -185,8 +203,8 @@ def build_base():
     # front shelf (full width ahead of the board) + ledges front and rear
     # under the board between the header rows only (|dz| < 9)
     solids.append(box(X_F - 0.1, X_B0, Y_BB - 1.2, Y_BB, C - IZ, C + IZ))
-    solids.append(box(X_B0 - 0.1, X_B0 + 1.5, Y_BB - 1.2, Y_BB, C - 8.5, C + 8.5))
-    solids.append(box(X_B1 - 1.5, X_B1 + 0.1, Y_BB - 1.2, Y_BB, C - 8.5, C + 8.5))
+    solids.append(box(X_B0 - 0.1, X_B0 + 1.5, Y_BB - 0.8, Y_BB, C - 8.5, C + 8.5))
+    solids.append(box(X_B1 - 1.5, X_B1 + 0.1, Y_BB - 0.8, Y_BB, C - 8.5, C + 8.5))
     # lid ledges on the side walls (above the header pin stubs)
     for zs in (-1, 1):
         za, zb = sorted((C + zs * (IZ - 0.8), C + zs * (IZ + 0.1)))
@@ -213,11 +231,11 @@ def build_base():
     body = body - wedge   # keep the blocks/shelf inside the wedge line
 
     cuts = []
-    # USB-C opening in the rear wall (fits dual-USB boards)
-    cuts.append(box(X_B1 - 0.1, X1 + 1, Y_BT - 0.8, Y_BT + 4.2, C - 12.0, C + 12.0))
-    cuts.append(m3.Manifold.batch_hull([   # 1 mm outer chamfer for plug overmolds
-        box(X1 - 1.0, X1 - 0.99, Y_BT - 0.8, Y_BT + 4.2, C - 12.0, C + 12.0),
-        box(X1, X1 + 0.01, Y_BT - 1.8, Y_BT + 5.2, C - 13.0, C + 13.0)]))
+    # USB opening in the rear wall (dual USB-C or micro-USB). A plug needs its
+    # receptacle within ~2 mm of the outer face, and most overmolds are taller
+    # than the opening, so the wall around it is thinned to USB_WALL from outside.
+    cuts.append(box(X_B1 - 0.1, X1 + 1, Y_BT - 1.3, Y_BT + 4.6, C - 12.0, C + 12.0))
+    cuts.append(box(X_B1 + USB_WALL, X1 + 1, Y_BT - 2.6, Y_LB - 0.2, C - 13.2, C + 13.2))
     # lid screw pilots
     for zs in (-1, 1):
         cuts.append(cyl_y(LID_SCREW_X, C + zs * LID_SCREW_DZ, Y_LB - 6, Y_LB + 0.1, PILOT))
@@ -227,9 +245,17 @@ def build_base():
     # power wire slot
     x0, x1, z0, z1 = WIRE_SLOT
     cuts.append(box(x0, x1, ROOF_Y - 1, Y_FLOOR + 1.1, z0, z1))
-    # speaker: floor grille over the visor (open air below) + side slots
-    for x in np.arange(X_SPK0 + 2.0, SPK_GRILLE_X1 - 1.6, 3.0):
-        cuts.append(box(x, x + 1.6, ROOF_Y - 1, Y_FLOOR + 0.1, C - 8.0, C + 8.0))
+    # speaker front chamber: recess in the floor inside the gasket seat
+    cx0, cx1, cz0, cz1 = SPK_CH
+    cuts.append(box(cx0, cx1, Y_FLOOR - SPK_CAV, Y_FLOOR + 0.1, cz0, cz1))
+    # floor grille over the visor (open air below), slots along X
+    for z in np.arange(cz0 + 0.4, cz1 - GRILLE_W - 0.39, GRILLE_P):
+        cuts.append(box(cx0 + 0.4, SPK_GRILLE_X1, ROOF_Y - 1, Y_FLOOR, z, z + GRILLE_W))
+    # side ports: grooves in the floor bottom from the chamber out to both sides,
+    # where the speaker sits over the roof (the roof closes them from below)
+    for x in np.arange(ROOF_X[0] + 1.5, cx1 - PORT_W, PORT_P):
+        cuts.append(box(x, x + PORT_W, ROOF_Y - 1, ROOF_Y + PORT_H, Z0 - 1, Z1 + 1))
+    # ventilation slots in the side walls (S3 / amplifier heat)
     for x in np.arange(X_SPK0 + 3.0, X_SPK1 - 2.0, 4.0):
         cuts.append(box(x, x + 1.6, Y_FLOOR + 2.0, Y_FLOOR + 8.0, Z0 - 1, Z1 + 1))
     return body - union(cuts)
@@ -267,8 +293,8 @@ def build_lid():
     lid += ears()
     boss_top = Y_LB + 3.5 + 1.0   # switch body (clip hangs below the lid) + top skin
     lid += m3.Manifold.batch_hull([
-        box(BUTTON_X - 6.0, BUTTON_X + 6.0, Y_LT - 0.01, boss_top - 1.0, C - 6.0, C + 6.0),
-        box(BUTTON_X - 5.0, BUTTON_X + 5.0, boss_top - 0.01, boss_top, C - 5.0, C + 5.0)])
+        box(BUTTON_X - 6.5, BUTTON_X + 6.5, Y_LT - 0.01, boss_top - 1.0, C - 6.5, C + 6.5),
+        box(BUTTON_X - 5.5, BUTTON_X + 5.5, boss_top - 0.01, boss_top, C - 5.5, C + 5.5)])
 
     cuts = []
     # tact switch pocket from below and actuator hole
@@ -281,8 +307,9 @@ def build_lid():
     # INMP441: locating recess (foam gasket ring goes here) + sound port
     m = MIC_W / 2
     cuts.append(box(MIC_X - m, MIC_X + m, Y_LB - 1, Y_LB + 0.8, C - m, C + m))
-    cuts.append(cyl_y(MIC_X, C, Y_LB, Y_LT + 1, 3.0))
-    cuts.append(cone_y(MIC_X, C, Y_LT - 0.8, Y_LT + 0.01, 3.0, 4.6))
+    cuts.append(cyl_y(MIC_X, C, Y_LB + 0.7, Y_LB + 0.8 + MESH_T, MESH_D))   # dust mesh disc
+    cuts.append(cyl_y(MIC_X, C, Y_LB, Y_LT + 1, MIC_PORT))
+    cuts.append(cone_y(MIC_X, C, Y_LT - 0.4, Y_LT + 0.01, MIC_PORT, MIC_PORT + 0.8))
     # BOOT / RST / LED window
     cuts.append(box(WINDOW[0], WINDOW[1], Y_LB - 2, Y_LT + 1, C - 10.0, C + 10.0))
     # lid screws (countersunk)
