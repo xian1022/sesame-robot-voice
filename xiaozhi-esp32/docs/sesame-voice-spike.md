@@ -52,7 +52,7 @@ It must work while a cloud conversation is in progress.
   - The robot saying 「停下」 would stop itself. This is harmless.
   - Its own speech may lower recognition of a human 「停下」.
 - Servo noise while walking.
-- If Listening-state recognition proves unreliable, the BOOT long-press stop is the fallback.
+- If Listening-state recognition proves unreliable, the physical stop button (GPIO 42) is the fallback; BOOT long press also works.
 
 ## Field-test checklist (after the parts arrive)
 
@@ -64,7 +64,7 @@ Log `SesameClient` and `CustomWakeWord` lines over serial while testing.
 4. Say 「停下」 10 times while the robot is walking. Record the success rate.
 5. Unplug the S2 or turn off its Wi-Fi, then say 「停下」.
    The S3 must not hang, and the log must show `Retrying stop once`.
-6. Long-press BOOT: the S2 stops.
+6. Press the stop button (GPIO 42): the S2 stops at once. Long-press BOOT: the S2 also stops.
 7. Say 「芝麻芝麻，跟大家揮手」. Expect all of:
    - the S2 performs `wave`;
    - the OLED shows the talk face while the robot speaks;

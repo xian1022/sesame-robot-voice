@@ -38,6 +38,7 @@ private:
     // When the robot last stopped speaking (esp_timer us); 0 = never spoke.
     std::atomic<int64_t> last_speech_end_us_{0};
     Button boot_button_;
+    Button stop_button_;
     Button volume_up_button_;
     Button volume_down_button_;
 
@@ -51,6 +52,12 @@ private:
             app.ToggleChatState();
         });
         // Physical stop: works even when speech recognition does not.
+        // Dedicated button: fires on press, no hold needed.
+        stop_button_.OnPressDown([]() {
+            ESP_LOGI(TAG, "Stop button: stop Sesame");
+            SesameClient::GetInstance().SendStop();
+        });
+        // Fallback without the dedicated button.
         boot_button_.OnLongPress([]() {
             ESP_LOGI(TAG, "BOOT long press: stop Sesame");
             SesameClient::GetInstance().SendStop();
@@ -134,6 +141,7 @@ private:
 public:
     SesameVoiceBoard() :
         boot_button_(BOOT_BUTTON_GPIO),
+        stop_button_(SESAME_STOP_BUTTON_GPIO),
         volume_up_button_(VOLUME_UP_BUTTON_GPIO),
         volume_down_button_(VOLUME_DOWN_BUTTON_GPIO) {
         SesameClient::GetInstance().Start(CONFIG_SESAME_HOST);

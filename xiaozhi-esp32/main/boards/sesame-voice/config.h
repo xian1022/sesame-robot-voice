@@ -22,5 +22,8 @@
 #define BOOT_BUTTON_GPIO        GPIO_NUM_0
 #define VOLUME_UP_BUTTON_GPIO   GPIO_NUM_40
 #define VOLUME_DOWN_BUTTON_GPIO GPIO_NUM_39
+// Dedicated stop button on the Voice Pod lid: GPIO 42 -> button -> GND
+// (internal pull-up, active low). Press = send "stop" to Sesame immediately.
+#define SESAME_STOP_BUTTON_GPIO GPIO_NUM_42
 
 #endif // _BOARD_CONFIG_H_

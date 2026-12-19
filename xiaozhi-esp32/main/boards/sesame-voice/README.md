@@ -14,6 +14,7 @@ Arduino firmware; this board talks to it over Wi-Fi with `POST /api/command`.
 | MAX98357A | VIN | 5V pin |
 | MAX98357A | SD / GND, GAIN | 3V3 / GND |
 | Volume + / − | button to GND | GPIO 40 / 39 |
+| Stop button | button to GND (internal pull-up) | GPIO 42 |
 | Power | 5V pin | MP1584EN output through an SS34 Schottky diode (cathode at the board) |
 
 The MAX98357A's VIN goes to 5V, not 3V3. The board's 3V3 LDO also feeds the ESP32-S3 and
@@ -25,8 +26,9 @@ No display: the faces are shown on Sesame's own OLED.
 
 ## Buttons
 
+- **Stop button (GPIO 42)**: sends `stop` to Sesame the moment it is pressed. This works even when speech recognition does not.
 - **BOOT click**: start / stop a conversation (same as bread-compact-wifi).
-- **BOOT long press**: send `stop` to Sesame. This works even when speech recognition does not.
+- **BOOT long press**: also sends `stop`, as a fallback if the stop button is not fitted.
 
 ## Voice
 
