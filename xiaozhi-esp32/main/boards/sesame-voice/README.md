@@ -1,0 +1,63 @@
+# sesame-voice
+
+xiaozhi on an ESP32-S3 N16R8 that voice-controls a [Sesame robot](https://github.com/dorianborian/sesame-robot).
+The robot itself (servos + OLED face) is a separate Lolin S2 Mini running the Sesame
+Arduino firmware; this board talks to it over Wi-Fi with `POST /api/command`.
+
+## Wiring (same as bread-compact-wifi)
+
+| Part | Pin | ESP32-S3 |
+|---|---|---|
+| INMP441 | WS / SCK / SD | GPIO 4 / 5 / 6 |
+| INMP441 | VDD / GND, L/R | 3V3 / GND |
+| MAX98357A | DIN / BCLK / LRC | GPIO 7 / 15 / 16 |
+| MAX98357A | VIN, SD / GND, GAIN | 3V3 / GND |
+| Volume + / − | button to GND | GPIO 40 / 39 |
+
+No display: the faces are shown on Sesame's own OLED.
+
+## Buttons
+
+- **BOOT click**: start / stop a conversation (same as bread-compact-wifi).
+- **BOOT long press**: send `stop` to Sesame. This works even when speech recognition does not.
+
+## Voice
+
+- Wake word: 芝麻芝麻 (`zhi ma zhi ma`), MultiNet custom wake word.
+- Offline commands, no wake word needed:
+  - 停下 / 快停: `stop`, works in every state.
+  - 前進 / 後退: `forward` / `backward` for 3 s.
+  - 左轉 / 右轉: `left` / `right` for 2 s.
+  - Movement words work only while idle. The robot's own speech must not make it walk:
+    INMP441 + MAX98357A provide no echo-cancellation reference.
+- After the wake word, the cloud LLM controls the robot through MCP tools:
+  - `self.sesame.action` (19 actions, optional face, 1–10 s for movement)
+  - `self.sesame.stop`
+  - `self.sesame.face`
+- While speaking, the robot shows `talk_happy`; it returns to `idle` afterwards.
+
+## Configuration
+
+`CONFIG_SESAME_HOST` defaults to `sesame-robot.local`. If mDNS does not resolve on
+your network, build with the S2's IP address. `build.sh` regenerates the sdkconfig,
+so set it this way rather than in menuconfig:
+
+```bash
+SESAME_HOST=192.168.1.50 bash xiaozhi-esp32/scripts/sesame/build.sh sesame-voice
+```
+The S2 must run the Sesame firmware with network mode enabled and the `duration_ms` / `hold`
+API additions.
+
+## Build (WSL)
+
+From the repository root (`F:\sesame robot`):
+
+```bash
+bash xiaozhi-esp32/scripts/sesame/build.sh sesame-voice
+```
+
+ESP-IDF cannot build from a path with spaces. The script therefore mirrors `xiaozhi-esp32/`
+to `~/sesame-xiaozhi-build` inside WSL and builds there. The firmware ends up in
+`~/sesame-xiaozhi-build/build/`.
+
+Field-test checklist: `docs/sesame-voice-spike.md`.

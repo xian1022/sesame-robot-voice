@@ -1,0 +1,15 @@
+# sesame-voice board options, layered on sdkconfig.defaults + sdkconfig.defaults.esp32s3.
+# scripts/build.py always injects a WakeNet model, so this board is built with
+# scripts/sesame/build.sh (plain idf.py) to keep the MultiNet custom wake word.
+CONFIG_BOARD_TYPE_SESAME_VOICE=y
+CONFIG_LANGUAGE_ZH_TW=y
+
+CONFIG_WAKE_WORD_DISABLED=n
+CONFIG_USE_ESP_WAKE_WORD=n
+CONFIG_USE_AFE_WAKE_WORD=n
+CONFIG_USE_CUSTOM_WAKE_WORD=y
+CONFIG_CUSTOM_WAKE_WORD="zhi ma zhi ma"
+CONFIG_CUSTOM_WAKE_WORD_DISPLAY="芝麻芝麻"
+CONFIG_SR_MN_CN_MULTINET7_QUANT=y
+# Keep offline "stop" active while listening (Speaking already enables detection).
+CONFIG_WAKE_WORD_DETECTION_IN_LISTENING=y

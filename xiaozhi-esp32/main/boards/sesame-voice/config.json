@@ -1,0 +1,10 @@
+{
+    "type": "sesame-voice",
+    "target": "esp32s3",
+    "builds": [
+        {
+            "name": "sesame-voice",
+            "sdkconfig_append": []
+        }
+    ]
+}
