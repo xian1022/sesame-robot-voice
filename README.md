@@ -1,163 +1,163 @@
-> **This private copy adds Mandarin voice control.** Layout:
-> - Root: the Sesame robot (firmware for the S2 Mini, hardware, docs). The JSON API gains `duration_ms` and `hold`; see `firmware/README.md`.
-> - `xiaozhi-esp32/`: the xiaozhi voice firmware for the ESP32-S3 voice module (board `sesame-voice`); see `xiaozhi-esp32/main/boards/sesame-voice/README.md`.
-> - Design, plans and wiring: `docs/superpowers/`, `hardware/bom/voice-control-bom.md`, `docs/wiring-guide/*-zh-TW.*`.
->
-> Sesame (Apache-2.0, `LICENSE`) and xiaozhi-esp32 (MIT, `xiaozhi-esp32/LICENSE`) keep their original licenses.
+# Sesame 中文語音版
 
-# The Sesame Robot Project 
-___
-![License](https://img.shields.io/badge/License-APACHE2.0-yellow)
-![Microcontroller](https://img.shields.io/badge/Microcontroller-ESP32-blue)
-![Firmware](https://img.shields.io/badge/Firmware-C%2B%2B-blue?logo=c%2B%2B)
-![IDE](https://img.shields.io/badge/IDE-Arduino-00979D?logo=arduino&logoColor=white)
-![GitHub stars](https://img.shields.io/github/stars/dorianborian/sesame-robot?style=social)
-![GitHub forks](https://img.shields.io/github/forks/dorianborian/sesame-robot?style=social)
+> **原作者聲明**
+> 本專案改寫自 **[Dorian Todd](https://www.doriantodd.com/)** 的開源專案 **[Sesame Robot](https://github.com/dorianborian/sesame-robot)**（Apache-2.0）。機構設計、STL、Arduino 韌體、接線與組裝指南都出自原作者。語音模組的韌體則以 **[78/xiaozhi-esp32](https://github.com/78/xiaozhi-esp32)**（小智 AI，MIT）為基礎修改。
+> 這份 README 是參考原作重寫的繁體中文版本，加入了我的語音控制擴充。英文原版 README 保留在 [README.en.md](README.en.md)。
+> 兩個上游專案的授權檔仍保留，分別在 [LICENSE](LICENSE)（Apache-2.0）和 [xiaozhi-esp32/LICENSE](xiaozhi-esp32/LICENSE)（MIT）。
 
 <img width="100%" alt="sesame-cover" src="docs/images/sesame-cover.gif" />
 
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=NIgoQVQF_Ng">
-    <img src="https://github.com/user-attachments/assets/1663e022-0680-4053-97b4-53e669a6f07d" width="49%" alt="tutorial-button">
-  </a>
-  <a href="https://discord.gg/XDXkhQd8bC">
-    <img src="https://github.com/user-attachments/assets/378fcb48-5b12-4b46-9dcb-452432d49913" width="49%" alt="discord-button">
-  </a>
-</p>
+Sesame 是一隻用 ESP32 控制、靠 8 顆舵機走路的小型四足機器人，OLED 螢幕當臉，會依動作換表情。零件全部可以 3D 列印，電子材料約 US$50–60，需要基本焊接能力和 Arduino IDE 的使用經驗。
 
-___
+這個版本在原作上加了 **中文語音遙控**：對機器人說「停下」「前進」就會立刻動作。說「芝麻芝麻」喚醒後，可以用口語下指令，例如「跟大家揮手打招呼」，由雲端 AI 理解後決定要做的動作。
 
-**Greetings, from your new best friend.**
+> **狀態：語音版尚未實機驗證。** 程式已完成單元測試，兩塊板的韌體也都能編譯，但還沒接上實際硬體測試。實測清單見[語音模組實測](#語音模組實測)。
 
-Sesame is an accessible Open-Source robotics project based on the ESP32 microcontroller system, with an emphasis on expression and movement. 
-This project is designed for makers and engineers of all skill levels! Sesame offers a dynamic platform designed to start working with walking robots. 
-To build a sesame robot, you will need basic soldering skills, $50-60 in hardware components, access to a 3D printer, and a basic understanding of Arduino IDE.
+---
 
-This repository contains the CAD design files, STL files, build and wiring guides, and the base/expanded firmware for the ESP32-based controller. 
-There is also some included debugging firmware that may be helpful in getting your Sesame up and running.
+## 這個版本多了什麼
 
-## Features
+| 項目 | 說明 |
+|---|---|
+| 雙板架構 | 機身維持原作的 **Lolin S2 Mini**，負責走路和表情。上蓋另加一個 **Voice Pod**，裡面是 ESP32-S3，負責收音、說話和 AI。兩塊板透過 Wi-Fi 溝通。 |
+| 離線短指令 | 「停下 / 快停」「前進」「後退」「左轉」「右轉」。不用喚醒詞、不經過雲端，在 S3 本機辨識（ESP-SR MultiNet）。 |
+| 雲端口語指令 | 說「芝麻芝麻」喚醒後講口語，雲端 LLM 透過 MCP tool 從 19 個原有動作中挑選，並搭配表情。 |
+| 說話表情 | 機器人講話時 OLED 換成說話表情，講完恢復眨眼。 |
+| 安全設計 | 語音觸發的移動一律有時間上限（最多 10 秒），由機身自己計時停下，S3 斷線也會停。「停下」在任何狀態都有效。移動指令只在機器人沒說話時接受，避免被自己的聲音觸發。另有 BOOT 長按的實體停止。 |
+| 機身韌體 API | `POST /api/command` 新增 `duration_ms`（時間到自動停）和 `hold`（說話時暫停眨眼）。不帶這兩個欄位時，行為和原作完全相同。 |
+| 中文文件 | 語音版零件表（含台灣通路價格）、中文接線圖、Voice Pod 外殼、設計文件。 |
 
-*   **Quadruped Design:** Uses 8 servo motors (2 per leg) to achieve roughly 8 total degrees of freedom.
-*   **Emotive Display:** Features a 128x64 OLED screen acting as a reactive face that syncs with movement.
-*   **Fully Printable:** Designed entirely for 3D printing in PLA with minimal supports.
-*   **Network Connectivity:** Connect to your WiFi network for remote control and API access.
-*   **JSON API:** RESTful API for programmatic control from Python, JavaScript, and more.
-*   **Conversational Faces:** Expressive emotion library with talk variants for voice assistant projects.
-*   **Sesame Studio:** New animation composer software to easily create custom movements.
-*   **Sesame Companion App:** Python application for voice control and advanced interactions.
-*   **Serial CLI:** Control the robot and trigger animations via a Serial Command Line Interface or the web UI.
-*   **Pre-programmed Emotes:** Includes animations for Walking, Waving, Dancing, Pointing, Resting, and more.
+---
 
+## 專案結構
 
-## Watch the launch video on YouTube
+| 位置 | 內容 |
+|---|---|
+| [firmware/](firmware/README.md) | 機身（S2 Mini）的 Arduino 韌體，原作者的韌體加上語音 API 擴充 |
+| [hardware/](hardware/README.md) | CAD、STL、PCB、零件表。語音版另有 [語音零件表](hardware/bom/voice-control-bom.md) 和 [Voice Pod 外殼](hardware/cad/voice-pod/README.md) |
+| [docs/](docs/README.md) | 組裝與接線指南。中文接線圖：[雙板語音版](docs/wiring-guide/Sesame-voice-zh-TW.png)、[Distro Board V3.2](docs/wiring-guide/Sesame-V3.2-zh-TW.png)、[PDF](docs/wiring-guide/Sesame-circuit-zh-TW.pdf) |
+| [xiaozhi-esp32/](xiaozhi-esp32/main/boards/sesame-voice/README.md) | 語音模組（ESP32-S3）的韌體，小智 AI 加上 `sesame-voice` 板子 |
+| [docs/superpowers/](docs/superpowers/specs/2026-12-19-voice-control-design.md) | 語音版的設計文件與實作計畫 |
+| [motor-testing/](motor-testing/README.md)、[software/](software/README.md) | 原作的舵機測試工具與周邊軟體介紹 |
 
-<a href="https://www.youtube.com/watch?v=1UDsWkcQZhc"><img src="https://github.com/user-attachments/assets/710cb5a6-163e-47e7-a294-5e2d2ab07627" width="70%" alt="thumb-youtube"></a>
+---
 
-___
+## 原作功能
 
-## Getting Started
-
-Follow these steps to build your own Sesame Robot:
-
-### 1. Gather Parts 
-Check the **[Bill of Materials (BOM)](hardware/bom/README.md)** for a complete list of required electronics and hardware.
-*   Microcontroller: **Lolin S2 Mini** (recommended for DIY hand-wired builds) or **[Sesame Distro Board V3.2](hardware/pcb/README.md)** (Current PCB revision — easily orderable via the [PCBWay Shared Project Page](https://www.pcbway.com/project/shareproject/Sesame_Distro_Board_V3_377de6fe.html), or pre-flashed in new kits; powered by the Bambu Lab 14500 battery).
-    *   *Old Distro Board Revisions (DO NOT ORDER):* **V3.1 & V3.0** are **non-functional / experimental**, and **V2 & V1** are **deprecated**. These older revisions are **unpredictable** — always use **V3.2** for new PCB builds. If you already bought an older board, archived documentation remains in [hardware/pcb/README.md](hardware/pcb/README.md) so you can still try to make it work.
-*   Actuators: 8x 180 Degree MG90 Servos
-*   Power: 5V 3A source (Bambu Lab 14500 7.4V 800mAh Li-ion Battery for Distro Board V3.2; 5V/3A USB-C PD or battery + buck converter for S2 Mini; see BOM for details)
-
-### 2. Print Parts 
-Download the STLs and follow the **[Printing Guide](hardware/printing/README.md)**.
-*   Designed for PLA
-*   Minimal supports required
-
-### 3. Build & Wire 
-Follow the **[Build Guide](docs/build-guide/README.md)** and **[Wiring Guide](docs/wiring-guide/README.md)** to assemble the frame and connect the electronics.
-
-### 4. Flash Firmware 
-Upload the code from the **[Firmware Directory](firmware/README.md)**.
-*   Requires Arduino IDE
-*   Configure WiFi AP settings
-
-### 5. Create Animations 
-Use **[Sesame Studio](https://github.com/dorianborian/sesame-studio)** to visually design poses and sequences for your robot.
+- **四足設計**：8 顆舵機，每隻腳 2 顆，共約 8 個自由度。
+- **會變表情的臉**：128×64 OLED，表情會跟動作同步。
+- **全部可列印**：為 PLA 設計，幾乎不需支撐。
+- **網路控制**：可連 Wi-Fi，用網頁或 JSON API 遙控。
+- **說話表情庫**：內建 `talk_*` 系列表情，本版的語音功能就是用這組表情。
+- **Serial CLI 與網頁介面**：可以直接觸發動作、調整個別舵機。
+- **內建動作**：走路、揮手、跳舞、指向、鞠躬、伏地挺身、休息等。
 
 <img width="100%" alt="sesame-animations-gif" src="docs/images/sesame-animations.gif" />
 
 ---
 
-## Software & Firmware
+## 開始製作
 
-### Sesame Studio
-Sesame Studio is a desktop application for designing animations, sequencing poses, and creating OLED expressions. It is maintained in its own dedicated repository at [dorianborian/sesame-studio](https://github.com/dorianborian/sesame-studio). It allows you to:
-*   Visually pose the robot in a 3D viewport using the actual printed STL geometry.
-*   Sequence frames into complex animations with custom transitions and delays.
-*   Design 128x64 OLED face bitmaps or directly open, edit, and save Arduino `face-bitmaps.h` files.
-*   Generate C++ code for servo angles and bitmaps ready to paste into firmware.
+### 1. 準備零件
 
-<img width="80%" alt="sesame-studio-preview" src="docs/images/preview-sesame-studio.png" />
+- **只做會走的機器人**：照原作的 [零件表](hardware/bom/README.md)。
+  - 手焊版建議用 **Lolin S2 Mini**。
+  - 不想手焊可以用 **[Sesame Distro Board V3.2](hardware/pcb/README.md)**。**只能選 V3.2**：V3.1、V3.0 無法正常使用，V2、V1 已淘汰。
+  - 舵機要 8 顆 **180°** 的 MG90S（建議多買 2 顆備用）。
+  - 電源用 Bambu Lab 14500 7.4V 800mAh 電池加降壓模組。
+- **加語音**：再看 [語音版零件表](hardware/bom/voice-control-bom.md)，全部約 NT$3,000。
+  - 建議先買「A. 語音模組」那一批，約 NT$800，在麵包板上確認能對話，再買機身零件。
+  - **語音版目前只支援 S2 Mini 手焊版**。Distro Board V3.2 的 IO4–7 已經拿來接舵機，和語音模組的 I²S 腳位重疊。
 
-[**> Go to Sesame Studio Repository**](https://github.com/dorianborian/sesame-studio)
+### 2. 列印零件
 
+照原作的 [列印指南](hardware/printing/README.md)：PLA、填充 8–10%、外牆 2 圈。語音版要另外印 Voice Pod 的 4 個零件，並換掉原本的上蓋，見 [Voice Pod 說明](hardware/cad/voice-pod/README.md)。
 
-### Sesame Simulator
-The Sesame Simulator, created by Jay Li, is a Rust-based 3D simulation environment for testing Sesame's movements and kinematics in a virtual space. It features:
-*   **Physics-based Simulation:** Test walking and balance without hardware.
-*   **Web-based Interface:** Run the simulator directly in your browser.
-*   **URDF Integration:** Accurate modeling of Sesame's physical properties.
+### 3. 組裝與接線
 
-<img width="80%" alt="sesame-simulator-preview" src="docs/images/preview-sesame-simulator.png" />
+- 機身照原作的 [組裝指南](docs/build-guide/README.md) 和 [接線指南](docs/wiring-guide/README.md)。
+- 語音版的整體接線看 [雙板語音版接線圖](docs/wiring-guide/Sesame-voice-zh-TW.png)。重點：
+  - 兩路降壓模組各自供電：LM2596 給機身和舵機，MP1584EN 給 S3。**兩路正輸出不可並聯，GND 全部接在一起。**
+  - INMP441 的 VDD 只能接 3V3。
+  - 降壓模組先不接負載，調到 5.0–5.1V 再接板子。
+  - 接 USB 燒錄前先關電池開關，避免兩路 5V 互灌。
 
-[**> Go to Sesame Simulator**](https://one-for-all.github.io/sesame-robot-sim/)
+### 4. 燒錄機身韌體（S2 Mini）
 
-### Sesame ML Tools
-ML tools Created by Luke Hollis for Sesame, world model for online planning, policy eval, and RL finetuning.
-*   **Robot description:** Self-contained printable STLs, CAD-derived MJCF, validated URDF, camera/IMU/foot frames, primitive contact geometry, masses and actuator limits
-*   **Tasks:** Stand, challenged recovery, commanded locomotion, and goal/obstacle navigation
-*   **Policy evaluation:** Multi-seed JSON/CSV reports, strict task success, domain parameters, tracking/fall/collision/energy/latency metrics, MP4/GIF and onboard/split views
+用 Arduino IDE 打開 [firmware/sesame-firmware-main.ino](firmware/sesame-firmware-main.ino)，細節見 [韌體說明](firmware/README.md)。
 
-<img width="80%" alt="sesame-ml-preview" src="docs/images/preview-sesame-ml.gif" />
+- 板子選 **LOLIN S2 Mini**，USB CDC On Boot 設為 Enabled。
+- 函式庫：`ESP32Servo` **鎖定 3.0.9**（新版有多舵機互相干擾的 bug），以及 `Adafruit SSD1306`、`Adafruit GFX Library`。
+- 語音版要讓機身連上 Wi-Fi：把 `ENABLE_NETWORK_MODE` 設為 `true` 並填入 2.4 GHz Wi-Fi，或用網頁介面的 Wi-Fi 設定。
+- 也可以在 WSL 用 arduino-cli 編譯：`bash firmware/tools/build.sh`
 
-[**> Go to Sesame ML Repo**](https://github.com/lukehollis/sesame-ml)
+### 5. 燒錄語音模組韌體（ESP32-S3）
 
-### Sesame Companion App
-The Sesame Companion App is a Python-based application that enables advanced control and interaction with your robot over your local network. It leverages the new JSON API and network mode features to provide:
-*   **Voice Assistant Integration:** Control Sesame with voice commands and see real-time emotional expressions.
-*   **Remote Control:** Command your robot from anywhere on your local network.
-*   **Face Control:** Change expressions dynamically based on conversation or context.
-*   **API Examples:** Reference implementation for building your own integrations.
+需要 WSL 裡的 ESP-IDF 6.0.1 以上（目前用 `release/v6.1`）。在專案根目錄執行：
 
-The Companion App works with robots running the latest firmware with network mode enabled.
+```bash
+SESAME_HOST=<機身 S2 的 IP> bash xiaozhi-esp32/scripts/sesame/build.sh sesame-voice
+```
 
-<img width="80%" alt="sesame-companion-preview" src="docs/images/preview-companion-app.png" />
+- 不帶 `SESAME_HOST` 時，預設用 `sesame-robot.local`（mDNS）找機身。網路不支援 mDNS 時才需要填固定 IP。
+- ESP-IDF 不能在有空格的路徑下編譯，所以腳本會先把 `xiaozhi-esp32/` 同步到 WSL 的 `~/sesame-xiaozhi-build`，韌體輸出在 `~/sesame-xiaozhi-build/build/`。
+- 不要用小智原本的 `scripts/build.py` 編這塊板子：它會換掉自訂喚醒詞，離線指令就不會有作用。
+- 第一次開機要讓 S3 連上 Wi-Fi，並到 [xiaozhi.me](https://xiaozhi.me) 綁定裝置（小智的標準流程）。細節見 [sesame-voice 板子說明](xiaozhi-esp32/main/boards/sesame-voice/README.md)。
 
-[**> Go to Sesame Companion App Repository**](https://github.com/dorianborian/sesame-companion-app)
+### 6. 設計自己的動作（選用）
 
-### Firmware
-The ESP32 firmware (`sesame-firmware-main.ino`) handles the kinematics, face display, and WiFi control interface.
-*   **Web UI:** Control the robot from your phone via the built-in Access Point.
-*   **Custom Faces:** Add your own bitmaps (guide in firmware docs).
-
-<img width="80%" alt="sesame-firmware-preview" src="docs/images/preview-firmware.png" />
-
-[**> Go to Firmware Docs**](firmware/README.md)
-
+原作者的 **[Sesame Studio](https://github.com/dorianborian/sesame-studio)** 可以在 3D 畫面裡擺姿勢、排動作、畫 OLED 表情，再匯出成韌體程式碼。
 
 ---
 
-## Contributing
+## 語音操作
 
-This robot is a platform for building new features, cosmetics, tools, and ideas. Since the current firmware is a basic implementation, pull requests are very welcome for:
-*   Kinematics improvements
-*   New animations
-*   Improved Web UI/UX
-*   Sensor integration (Ultrasonic, Gyro, etc.)
+| 你說 | 機器人 | 什麼時候有效 |
+|---|---|---|
+| 停下 / 快停 | 立刻停止 | 任何時候，包括它正在講話或聽你講話 |
+| 前進 / 後退 | 走約 3 秒後自己停 | 閒置，且它講完話滿 1.5 秒 |
+| 左轉 / 右轉 | 轉約 2 秒後自己停 | 同上 |
+| 芝麻芝麻 → 口語句子 | 雲端 AI 理解後做動作、回話 | 喚醒後 |
 
-I would also love to see forks of this project with new hardware, software, faces, etc. Be sure to send me a message if you end up building one, and I might feature you on my website or channel!
+- **實體停止**：按住 Voice Pod 上的 BOOT 鍵約 1.5 秒。短按是開始或結束對話。
+- 雲端對話預設使用小智官方伺服器（位於中國）。介意的話可以自架開源伺服器（目前未設定）。
+- 辨識率、舵機噪音的影響、語音觸發到動作的延遲，都還要等實機測試。
 
-<img width="100%" alt="sesame-squad-gif" src="docs/images/sesame-squad.gif" />
-  
 ---
 
-*Created by [Dorian Todd](https://www.doriantodd.com/). Need help with your Sesame Robot? Send me a message on Discord, my username is "starphee"*
+## 語音模組實測
+
+零件到貨後，照這兩份清單逐項測試：
+
+- 機身 API：[firmware/README.md 的 Voice-Control Field Tests](firmware/README.md)（用 `curl`）
+- 語音模組：[xiaozhi-esp32/docs/sesame-voice-spike.md](xiaozhi-esp32/docs/sesame-voice-spike.md)，包括說話中喊停、說話中說「前進」不可觸發、S2 斷線、實體停止鍵等 7 項
+
+---
+
+## 已知限制
+
+- 「停止」靠網路傳送，不會切斷舵機電源。
+- 實體停止目前是 BOOT 長按。零件表和 Voice Pod 預留了獨立的停止鍵，但韌體還沒設定它的腳位。
+- 語音模組沒有回音消除，所以機器人說話時不接受移動指令。
+- `hold` 沒有逾時：S3 在說話中途斷電時，機身會一直不眨眼，直到收到下一個指令。
+
+---
+
+## 原作相關專案
+
+以下都是原作社群的專案，與本中文版無關，列出方便參考：
+
+- **[Sesame Studio](https://github.com/dorianborian/sesame-studio)**：動作與表情編輯器，作者 Dorian Todd。
+- **[Sesame Simulator](https://one-for-all.github.io/sesame-robot-sim/)**：瀏覽器裡的 3D 物理模擬，作者 Jay Li。
+- **[Sesame ML Tools](https://github.com/lukehollis/sesame-ml)**：世界模型、策略評估與 RL 微調工具，作者 Luke Hollis。
+- **[Sesame Companion App](https://github.com/dorianborian/sesame-companion-app)**：在電腦上跑的 Python 語音控制程式，作者 Dorian Todd。不想加硬體時，可以先用它試語音控制。
+- 原作者的 [教學影片](https://www.youtube.com/watch?v=NIgoQVQF_Ng)、[發表影片](https://www.youtube.com/watch?v=1UDsWkcQZhc) 與 [Discord](https://discord.gg/XDXkhQd8bC)。
+
+---
+
+## 授權與致謝
+
+- **Sesame Robot**：© Dorian Todd，[Apache License 2.0](LICENSE)。機構、STL、PCB、原始韌體、組裝與接線指南都來自原作。
+- **xiaozhi-esp32**：© 78/xiaozhi-esp32 專案貢獻者，[MIT License](xiaozhi-esp32/LICENSE)。語音模組的收音、喚醒、雲端對話與 TTS 都是小智的功能。
+- **本中文版的修改**：語音控制擴充（機身 API、`sesame-voice` 板子、離線指令、Voice Pod）、中文文件與接線圖。修改的部分依上游授權一併釋出。
+- 依 Apache-2.0 第 4 條，修改過的檔案應註明有修改。本版修改過的原作檔案主要是 `firmware/sesame-firmware-main.ino`、`firmware/README.md` 以及這份 README。詳細變更見 [設計文件](docs/superpowers/specs/2026-12-19-voice-control-design.md)。
