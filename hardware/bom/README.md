@@ -1,5 +1,10 @@
 # Bill of Materials
 
+> **Sesame Voice R8** · [Overview](../../README.md) · [BOM](../../hardware/bom/voice-control-bom.md) · [Print 17 parts](../../print-package/README.md) · [CAD and GLB](../../hardware/cad/voice-pod/README.md) · [Assembly](../../docs/assembly-r8/Sesame-R8-Assembly.pdf)
+>
+> The original Sesame reference follows below. For R8 use the two perfboards, battery frame, door, voice cover and tray in the linked package. Print part 15 twice. Physical validation is pending.
+
+
 Every part required to assemble Sesame is cataloged here. Pick the wiring strategy that fits your parts bin, then follow the build flow in [docs/build-guide/README.md](../../docs/build-guide/README.md).
 
 > [!NOTE]

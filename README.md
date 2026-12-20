@@ -1,17 +1,31 @@
-# Sesame 中文語音版
+# Sesame 中文語音版 R8
+
+Sesame 是用 8 顆舵機走路、用 OLED 顯示表情的四足機器人。Lolin S2 Mini 負責動作和表情，ESP32-S3 負責中文語音。兩板透過 Wi-Fi 溝通。
+
+**[下載 R8 列印包](print-package/sesame-voice-print-package.zip)** · [零件表 BOM](hardware/bom/voice-control-bom.md) · [12 頁組裝圖冊](docs/assembly-r8/Sesame-R8-Assembly.pdf) · [3D 模型與設計原始檔](hardware/cad/voice-pod/README.md)
+
+![Sesame R8 整機及三視圖](docs/assembly-r8/01-Assembly.png)
+
+## R8 製作入口
+
+| 進度 | 檔案與重點 |
+|---|---|
+| 首次製作 | [列印方向與切片](print-package/README.md) · [16 款 STL](print-package/stl/) · 15 號印兩件，共 17 件 |
+| 從 R7 升級 | [三件更新包](docs/assembly-r8/Sesame-R8-Upgrade.zip) · 只重印 01、02、16，沿用原焊接配置並重新理線 |
+| 手焊與佈線 | [洞洞板正反面](docs/assembly-r8/06-Solder.png) · [電池](docs/assembly-r8/08-Battery.png) · [穿線](docs/assembly-r8/09-Wiring.png) · [通道截面](docs/assembly-r8/12-Fit.png) |
+| 看組裝順序 | [爆炸圖](docs/assembly-r8/02-Exploded.png) · [互動 3D](docs/assembly-r8/Sesame-R8-Viewer.html) · [四腿活動線](docs/assembly-r8/Sesame-R8-Motion.html) |
+| 查驗證範圍 | [19 項動作角度表](docs/assembly-r8/11-Actions.png) · [審核報告](docs/assembly-r8/README.md) · [完整資料 ZIP](docs/assembly-r8/Sesame-R8-All.zip) |
+
+互動 HTML 請下載後用瀏覽器開啟。R8 保留 19 項內建動作的原始指令，已完成數位裝配和線束模擬。**尚未完成實體試印、負載與耐久驗收。** 先斷電試裝，核對舵機出線口和線材可彎曲程度，特別檢查指向動作的右後腿。
 
 > **原作者聲明**
-> 本專案改寫自 **[Dorian Todd](https://www.doriantodd.com/)** 的開源專案 **[Sesame Robot](https://github.com/dorianborian/sesame-robot)**（Apache-2.0）。機構設計、STL、Arduino 韌體、接線與組裝指南都出自原作者。語音模組的韌體則以 **[78/xiaozhi-esp32](https://github.com/78/xiaozhi-esp32)**（小智 AI，MIT）為基礎修改。
+> 本專案改寫自 **[Dorian Todd](https://www.doriantodd.com/)** 的開源專案 **[Sesame Robot](https://github.com/dorianborian/sesame-robot)**（Apache-2.0）。R8 在原作機構、列印件與韌體的基礎上重新設計了語音外殼、內框和線束。語音模組的韌體則以 **[78/xiaozhi-esp32](https://github.com/78/xiaozhi-esp32)**（小智 AI，MIT）為基礎修改。
 > 這份 README 是參考原作重寫的繁體中文版本，加入了我的語音控制擴充。英文原版 README 保留在 [README.en.md](README.en.md)。
 > 兩個上游專案的授權檔仍保留，分別在 [LICENSE](LICENSE)（Apache-2.0）和 [xiaozhi-esp32/LICENSE](xiaozhi-esp32/LICENSE)（MIT）。
 
-<img width="100%" alt="sesame-cover" src="docs/images/sesame-cover.gif" />
-
-Sesame 是一隻用 ESP32 控制、靠 8 顆舵機走路的小型四足機器人，OLED 螢幕當臉，會依動作換表情。零件全部可以 3D 列印，電子材料約 US$50–60，需要基本焊接能力和 Arduino IDE 的使用經驗。
-
 這個版本在原作上加了 **中文語音遙控**：對機器人說「停下」「前進」就會立刻動作。說「芝麻芝麻」喚醒後，可以用口語下指令，例如「跟大家揮手打招呼」，由雲端 AI 理解後決定要做的動作。
 
-> **狀態：語音版尚未實機驗證。** 程式已完成單元測試，兩塊板的韌體也都能編譯，但還沒接上實際硬體測試。實測清單見[語音模組實測](#語音模組實測)。
+> **語音整機仍待實測。** 程式已完成單元測試，兩塊板的韌體也都能編譯，但還沒接上實際硬體測試。實測清單見[語音模組實測](#語音模組實測)。
 
 ---
 
@@ -23,7 +37,7 @@ Sesame 是一隻用 ESP32 控制、靠 8 顆舵機走路的小型四足機器人
 | 離線短指令 | 「停下 / 快停」「前進」「後退」「左轉」「右轉」。不用喚醒詞、不經過雲端，在 S3 本機辨識（ESP-SR MultiNet）。 |
 | 雲端口語指令 | 說「芝麻芝麻」喚醒後講口語，雲端 LLM 透過 MCP tool 從 19 個原有動作中挑選，並搭配表情。 |
 | 說話表情 | 機器人講話時 OLED 換成說話表情，講完恢復眨眼。 |
-| 安全設計 | 語音觸發的移動一律有時間上限（最多 10 秒），由機身自己計時停下，S3 斷線也會停。「停下」在任何狀態都有效。移動指令只在機器人沒說話時接受，避免被自己的聲音觸發。另有實體停止鍵（GPIO 42），按下立刻停。 |
+| 安全設計 | 語音觸發的移動一律有時間上限（最多 10 秒），由機身自己計時停下，S3 斷線也會停。停止命令仍依賴辨識與網路連線。移動指令只在機器人沒說話時接受，避免被自己的聲音觸發。另有實體停止鍵（GPIO 42），按下發出網路停止命令，舵機仍有供電。 |
 | 機身韌體 API | `POST /api/command` 新增 `duration_ms`（時間到自動停）和 `hold`（說話時暫停眨眼）。不帶這兩個欄位時，行為和原作完全相同。 |
 | 中文文件 | 語音版零件表（含台灣通路價格）、中文接線圖、Voice Pod 外殼、設計文件。 |
 
@@ -46,7 +60,7 @@ Sesame 是一隻用 ESP32 控制、靠 8 顆舵機走路的小型四足機器人
 
 - **四足設計**：8 顆舵機，每隻腳 2 顆，共約 8 個自由度。
 - **會變表情的臉**：128×64 OLED，表情會跟動作同步。
-- **全部可列印**：為 PLA 設計，幾乎不需支撐。
+- **機構可列印**，03 上蓋及懸伸處請依 R8 切片指引安排支撐。
 - **網路控制**：可連 Wi-Fi，用網頁或 JSON API 遙控。
 - **說話表情庫**：內建 `talk_*` 系列表情，本版的語音功能就是用這組表情。
 - **Serial CLI 與網頁介面**：可以直接觸發動作、調整個別舵機。
@@ -60,22 +74,15 @@ Sesame 是一隻用 ESP32 控制、靠 8 顆舵機走路的小型四足機器人
 
 ### 1. 準備零件
 
-- **只做會走的機器人**：照原作的 [零件表](hardware/bom/README.md)。
-  - 手焊版建議用 **Lolin S2 Mini**。
-  - 不想手焊可以用 **[Sesame Distro Board V3.2](hardware/pcb/README.md)**。**只能選 V3.2**：V3.1、V3.0 無法正常使用，V2、V1 已淘汰。
-  - 舵機要 8 顆 **180°** 的 MG90S（建議多買 2 顆備用）。
-  - 電源用 2S 鋰電池（7.4V，持續放電 ≥ 3A）加降壓模組。原作用 Bambu Lab 14500 7.4V 800mAh，台灣買不到時的替代品見 [語音版零件表的電池替代品](hardware/bom/voice-control-bom.md#電池替代品)。
-- **加語音**：再看 [語音版零件表](hardware/bom/voice-control-bom.md)，全部約 NT$3,000。
-  - 建議先買「A. 語音模組」那一批，約 NT$800，在麵包板上確認能對話，再買機身零件。
-  - **語音版目前只支援 S2 Mini 手焊版**。Distro Board V3.2 的 IO4–7 已經拿來接舵機，和語音模組的 I²S 腳位重疊。
+請依 [R8 零件表](hardware/bom/voice-control-bom.md) 準備雙板、八顆 180° 舵機、兩片 3 × 7 cm 洞洞板及兩路降壓模組。舵機分配板可直接裁切手焊，無需訂製 PCB。電池暫按 14500、2S、7.4 V、50 × 28 × 14 mm、SM 兩芯配置，容量、保護和額定仍待核實。
 
 ### 2. 列印零件
 
-照原作的 [列印指南](hardware/printing/README.md)：PLA、填充 8–10%、外牆 2 圈。語音版要另外印 Voice Pod 的 4 個零件，並換掉原本的上蓋，見 [Voice Pod 說明](hardware/cad/voice-pod/README.md)。
+從 [R8 列印包](print-package/README.md) 取件。先試印 01、02、15、16 和一組腿，確認端子能過孔及板座能落位，再印其餘零件。03 為語音版上蓋，勿混用原作上蓋。
 
 ### 3. 組裝與接線
 
-- 機身照原作的 [組裝指南](docs/build-guide/README.md) 和 [接線指南](docs/wiring-guide/README.md)。
+- 先讀[圖冊第 6 至 12 頁](docs/assembly-r8/Sesame-R8-Assembly.pdf)。左板在腹盒、右板在內框。左側舵機線先記錄極性、退下插頭外殼，再逐芯穿過中槽。每芯活動段長 29.5 mm，兩端固定，中間分開。
 - 語音版的整體接線看 [雙板語音版接線圖](docs/wiring-guide/Sesame-voice-zh-TW.png)。重點：
   - 兩路降壓模組各自供電：LM2596（A 路）**只給舵機**；MP1584EN（B 路）給 S2、OLED、S3 和功放。S2 不能接在 A 路，否則舵機一出力，電壓下降會讓它重開。**兩路正輸出不可並聯，GND 全部接在一起。**
   - B 路到 S2 VBUS、B 路到 S3 5V 腳，各串一顆 SS34 蕭特基二極體，防止 USB 的 5V 倒灌進電源線路和舵機。
@@ -155,6 +162,11 @@ SESAME_HOST=<機身 S2 的 IP> bash xiaozhi-esp32/scripts/sesame/build.sh sesame
 - 原作者的 [教學影片](https://www.youtube.com/watch?v=NIgoQVQF_Ng)、[發表影片](https://www.youtube.com/watch?v=1UDsWkcQZhc) 與 [Discord](https://discord.gg/XDXkhQd8bC)。
 
 ---
+
+## 專案協作
+
+- [xian1022](https://github.com/xian1022) 維護中文語音版並決定硬體規格。
+- **OpenAI Codex** 參與 R8 機構與線束設計、韌體動作重播、干涉檢查、圖冊及文件整理。實體驗收結果由製作者另行確認。
 
 ## 授權與致謝
 

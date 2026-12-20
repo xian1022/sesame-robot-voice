@@ -1,161 +1,25 @@
-# Voice Pod（語音模組外殼）
+# Sesame R8 機構與 3D 圖檔
 
-把 [語音版零件表](../../bom/voice-control-bom.md) 的 ESP32-S3、INMP441、MAX98357A、腔體喇叭與停止鍵，裝進一個放在上蓋頂部的盒子。原機身（外徑約 79×68 mm）塞不下 S3 開發板（62.7–64 mm 長），所以外掛在上蓋頂部，機身內部不用改。
+[整機 GLB](models/Sesame.glb) · [爆炸 GLB](../../../docs/assembly-r8/Sesame-R8-Exploded.glb) · [線束 GLB](../../../docs/assembly-r8/Sesame-R8-Cables.glb) · [互動檢視](../../../docs/assembly-r8/Sesame-R8-Viewer.html)
 
-![預覽：前、後、俯視](preview.png)
+![R8 組裝與三視圖](preview.png)
 
-## 檔案
+## 選擇檔案
 
-| 檔案 | 說明 | 建議列印方向 |
-| --- | --- | --- |
-| [voice_pod.py](voice_pod.py) | 參數化產生器，改尺寸後重跑 | — |
-| [Voice-Pod-Base.stl](../../printing/stl/voice-pod/Voice-Pod-Base.stl) | 盒體 | 底面朝下，不需支撐（USB 開口上緣 24 mm 橋接、後 lip 2 mm 懸空） |
-| [Voice-Pod-Lid.stl](../../printing/stl/voice-pod/Voice-Pod-Lid.stl) | 蓋板：耳朵、麥克風孔、停止鍵凸台、BOOT 開窗 | 底面朝下；耳朵可能要少量支撐 |
-| [Voice-Pod-Button-Clip.stl](../../printing/stl/voice-pod/Voice-Pod-Button-Clip.stl) | 從下方壓住停止鍵的小壓板 | 平放 |
-| [Top-Cover-Voice.stl](../../printing/stl/voice-pod/Top-Cover-Voice.stl) | 機身上蓋＝`Top-Cover-No-Ears-v100` 加 4 個 M2 孔與電源線槽，取代原本的上蓋 | 同原廠上蓋 |
+- 看整機、固定點及走線請用上方 GLB。下載 HTML 後可以旋轉或單獨檢視線束。[電子件](models/Electronics.glb) 和 [元件外形表](models/catalog.json) 是中間裝配參考，未包含最終活動線。
+- 切片用 [R8 列印包](../../../print-package/README.md)。共 16 款，15 印兩件。R7 升級只換 01、02、16，並依 [穿線圖](../../../docs/assembly-r8/09-Wiring.png) 調整固定點。
+- [裝配座標 STL](../../printing/stl/voice-pod/) 包含 01–06、15、16。X 負向朝前，Y 向上，Z 正向朝機器人左側，單位 mm。原作 v122 STEP 和 Fusion 檔保留作參考。R8 可修改設計見下方參數檔。
+- [BOM](../../bom/voice-control-bom.md) · [審核限制](../../../docs/assembly-r8/README.md) · [模型、動作及檢查原始檔](../../../docs/assembly-r8/source/)
 
-STL 和原廠檔一樣使用組裝座標（X 前→後、Y 向上），匯入切片軟體後要自己擺方向。已擺好方向、可直接切片的整套檔案（14 件）在 [print-package](../../../print-package/README.md)。
+## 重建裝配座標的八款零件
 
-```powershell
-pip install trimesh manifold3d numpy
-python hardware/cad/voice-pod/voice_pod.py
+在專案根目錄執行下列命令，輸出至獨立目錄。保留原作內框、底蓋和兩種上蓋來源檔，產生器會直接讀取。
+
+```sh
+python -m pip install numpy trimesh manifold3d
+python hardware/cad/voice-pod/voice_pod.py build/r8-stl
 ```
 
-## 配置
+[voice_pod.py](voice_pod.py) 產生上蓋、底座、耳蓋和停止鍵壓條。[carrier.py](carrier.py) 產生內框、底蓋、兩板共用的固定座和腹盒。01、02 中槽截面 6.70 × 4.85 mm，配合 12 芯、每芯外徑 1.15 mm 的模型。供電和 PWM 另走前槽。實際外徑、端子、出線方向與最小彎曲半徑須試裝確認。
 
-```
-側視（左＝前）
-        耳朵   mic孔   停止鍵   BOOT窗 ┌spoiler
-      ┌─────────────────────────────────┐ ← Lid（INMP441 貼在 lid 底面，孔朝上）
-     /│ S3 模組(天線)    S3 板           │USB-C → 後牆開口
-    / ├─────────────────────────────────┤
-   /  │ 4020 喇叭(朝下)   │螺絲│ MAX(pad)│ ← 下層 11.5 mm
-  └格柵┴──────────────────┴────┴─────────┘
-  帽簷 │←──── 上蓋平頂 X -3..53 ─────→│  KCD1 開關（後斜面，保持可按）
-```
-
-- **往前懸出、不往後**：上蓋後斜面是 KCD1 電源開關，pod 往後放會蓋住開關，所以後端停在 X=52，往前懸出。前下緣切成斜面，減少從上往下看時擋到 OLED 臉的面積。
-- **換 No-Ears 上蓋**：Enclosed 的耳朵會被 pod 蓋住，所以改用 No-Ears，把 Enclosed 的耳朵幾何原樣搬到 lid 上。
-- **S3 方向**：天線朝前（帽簷下方淨空），USB-C 朝後牆開口。BOOT/RST 在 lid 後方開窗，可以直接按（BOOT 是小智的對話鍵）。
-- **麥克風**：INMP441 貼在 lid 底面、收音孔朝上，位置在 WROOM 模組後方。和喇叭之間隔著 S3 板，而且一個朝上、一個朝下。細節見「開口設計」。
-- **喇叭**：4020 腔體喇叭面朝下，坐在泡棉墊圈上。聲音進入密封的前腔，再從帽簷下方的地板格柵和兩側出音溝出去，不會灌進麥克風所在的盒內。
-- **固定**：4 顆 M2×5 自攻螺絲從上蓋內側往上鎖進 pod 地板的 pad，都落在上蓋內側的平坦區（中心線 ±7 mm 內）。其中 2 顆在 MAX98357A 下方，MAX 板就坐在 4 個 pad 上。
-
-## 預設尺寸（買到後請量，不同再改參數）
-
-| 零件 | 預留空間 | 參數 |
-| --- | --- | --- |
-| ESP32-S3 N16R8（DevKitC-1 腳位；官方板是 Micro-USB，YD-ESP32-S3 這類副廠板是雙 USB-C） | 64.5×26.6 mm；板底到地板 11 mm（排針 8.5 mm 放得下）；板面到 lid 5 mm | `S3_LEN` `S3_W` `UNDER_BOARD` `OVER_BOARD` |
-| USB 開口 | 24×5.9 mm，Micro-USB、雙 USB-C 都可以。開口周圍的後牆從外側削到 1.0 mm，S3 推到底時接頭端面離外表面約 1 mm（USB-C 插頭要求 ≤ 2 mm） | `USB_WALL` |
-| INMP441（圓板或方板，寬 ≤ 14 mm） | 14.4 mm 方形定位凹槽，模組含麥克風厚度 ≤ 3.2 mm | `MIC_W` `MIC_X` |
-| 4020 腔體喇叭（方盒款） | 40.5×20.4 mm，高 **≤ 9.5 mm**（下面墊 1 mm 泡棉） | `SPK_X` `SPK_Z` `SPK_FOAM` |
-| MAX98357A | 18.2×20 mm，坐在 pad 上（pad 頂高出地板 2.5 mm），元件高 ≤ 6 mm | `MAX_X` `MAX_Z` |
-| 6×6 按鍵 | 6.1 mm 方形口袋；請用 **6×6×7 mm**（按鈕凸出凸台約 2.5 mm） | `BUTTON_X` |
-| 底座螺絲 pad | 4.5 mm 厚；M2×5 穿過上蓋 1.27 mm 後鑽進 3.7 mm，pad 頂還剩 0.8 mm | `PAD_H` |
-
-S3 開發板各家長度不同（官方 62.74 mm，也有 69 mm 的雙 USB 版）。板子比口袋短時，**推到底貼住後牆**再用泡棉塞前端空隙，否則 USB 接頭離外表面太遠，插頭插不到底。超過 64 mm 時把 `S3_LEN` 改成實測值＋0.5，pod 會往前變長、擋臉面積也會變大。「4020」也可能指直徑 40 mm 的圓形喇叭，買之前確認是 40×20 mm 方盒款。
-
-## 開口設計（喇叭與麥克風）
-
-依據：Espressif 麥克風設計指南、InvenSense 與 Infineon 的 MEMS 麥克風應用筆記、CUI／Same Sky 的微型喇叭外殼設計文章（連結在最下方）。
-
-### 喇叭
-
-| 準則 | 這裡的做法 |
-| --- | --- |
-| 喇叭正面要有獨立的前腔，前後聲波不能互通、不能漏進機殼 | 地板挖一個 37.5×17.4 mm、深 1 mm 的前腔。喇叭外緣坐在 1.5 mm 寬的台面上，中間墊一圈 1 mm 厚的泡棉墊圈，把前腔和盒內隔開 |
-| 格柵離振膜 1–2 mm | 喇叭面到前腔底部 2 mm（前腔 1 mm＋泡棉 1 mm） |
-| 開孔面積至少佔喇叭面積的 20%，40–60% 更好 | 格柵本身 48% 開孔：6 條 1.4×8.3 mm 的槽，開在帽簷下方懸空的那一段。另外地板底面有 7 條 2.5×1.4 mm 的出音溝通到兩側，左右各 7 個出口。總開口約 119 mm²，約喇叭外框面積的 15%。多數 4020 的振膜比外框小，以振膜計約 25–35%（推論） |
-| 喇叭腔體背面要封閉 | 選用的是腔體喇叭，背面本來就封閉 |
-
-限制：pod 只有前段約 10 mm 懸空在帽簷外，其餘地板壓在上蓋頂面上，所以地板格柵沒辦法再加大。出音溝就是為了補這個缺口，聲音從 pod 兩側底緣出去。
-
-### 麥克風
-
-| 準則 | 這裡的做法 |
-| --- | --- |
-| 收音孔深：直徑 < 2:1，外殼厚度約 1 mm | Lid 上的孔 Ø2 mm，凹槽以上只剩 0.5 mm 長，外緣再倒角 0.4 mm |
-| 麥克風和外殼之間要用矽膠套或泡棉密封，氣密測試要有 25 dB 以上的衰減 | INMP441 用整圈泡棉墊圈貼在 lid 凹槽，墊圈內徑約 3.5 mm。測試方法：用黏土蓋住 lid 的孔，錄音音量要明顯下降 |
-| 收音孔要有防塵網，不能被擋住 | 凹槽頂有 Ø7×0.3 mm 淺槽放防塵網（音響防塵網或細不織布剪圓片） |
-| 遠離喇叭與振動源，和喇叭腔體隔開 | 麥克風在 lid 頂面朝上，喇叭在 pod 底面朝下，中間隔著 S3 板。喇叭前腔密封，聲音不會從盒內傳到麥克風。兩者都墊泡棉，減少結構傳振 |
-| 前腔要小、共振頻率要高 | 墊圈內徑小、孔短，前腔體積約 0.01 cm³ |
-
-INMP441 是底部收音（bottom port），收音孔在模組 PCB 上、麥克風元件正下方。所以模組要「元件朝下、PCB 孔朝上」貼，墊圈圍住 PCB 上的孔。圓板模組的孔大多在中心；如果偏心，墊圈和 lid 的孔要跟著對準，凹槽本身不用改。
-
-## 焊線配置
-
-全部用 30AWG（電源用 22AWG）直接焊，不用排針或杜邦頭。腳位照 [BOM 接線速查](../../bom/voice-control-bom.md#接線腳位速查)。
-
-| 線路 | 走法 | 建議長度 |
-| --- | --- | --- |
-| INMP441 → S3（WS=4、SCK=5、SD=6、VDD→3V3、GND） | 麥克風貼在 lid 底面，線焊在 S3 **板面**的排針頭；lid 要能翻開，所以留餘長。L/R 在模組上直接跳線到 GND，少拉一條 | 約 60 mm |
-| 停止鍵 → S3（GPIO 42、GND） | 按鍵腳往 ±Z 折出，焊到 S3 板面排針頭；同樣要能翻開 lid | 約 60 mm |
-| MAX98357A → S3（DIN=7、BCLK=15、LRC=16、VIN→5V、SD→3V3、GND） | MAX 在下層後段，線焊在 S3 **板底**的針尾。GAIN 在模組上直接跳線到 GND | 約 50 mm |
-| 喇叭 → MAX98357A | 喇叭在下層前段，沿側邊繞過螺絲橫樑 | 約 50 mm |
-| 5V/GND（MP1584EN → SS34 → S3 5V 腳） | 從橫樑中間的線槽上來，焊在 S3 板底針尾；中間串 JST-PH 2P 方便拆上蓋。SS34 放在機身內 MP1584EN 那端，負極（有色條）朝 S3 | 機身內依位置決定 |
-
-各腳在哪一排（依 Espressif DevKitC-1 腳位表；副廠板大多相同，**焊之前對照板上絲印**）：
-
-| 排針 | 順序（pin 1 → 22） | 這裡用到的 |
-| --- | --- | --- |
-| J1 | 3V3, 3V3, RST, 4, 5, 6, 7, 15, 16, 17, 18, 8, 3, 46, 9, 10, 11, 12, 13, 14, **5V**, G | 3V3、4/5/6（麥克風）、7/15/16（功放）、5V、G |
-| J3 | G, TX, RX, 1, 2, **42**, 41, 40, 39, 38, 37, 36, 35, 0, 45, 48, 47, 21, 20, 19, G, G | G、42（停止鍵） |
-
-麥克風、功放和電源都在 J1 同一排，停止鍵在 J3。pin 1 通常在天線那一端，5V/G 在 USB 那一端（這點是推論，以絲印為準）。
-
-板底針尾的焊點緊貼喇叭側邊（只隔約 1.2 mm），所以：
-
-- 焊在針尾靠近黑色塑膠座的那一段，焊完把多出來的針尾剪短。
-- 每個焊點都套熱縮管。
-
-板子四周沒有空隙讓線從板面繞到下層，所以下層的線（功放、電源）只能焊在針尾。
-
-建議順序：先把 MAX、喇叭、電源線焊到 S3 板底，再把 S3 放進 pod，最後焊麥克風和按鍵（在 lid 這一側）。
-
-JST-PH 的壓接端子只吃 24–32AWG，22AWG 壓不進去。直接買已壓好線的 PH 2P 公母線（通常是 26AWG），焊到 22AWG 電源線上。Pod 這段電流約 1 A 以內，26AWG 夠用。
-
-## 組裝
-
-1. **接線**：pod 內只夠焊線，不能用杜邦頭。INMP441、MAX98357A **不要焊排針、不要裝端子台**，直接焊 30AWG 線。S3 若已焊排針，線就焊在針尾。
-2. MP1584EN 放在機身內 LM2596 旁，先調到 5.2–5.3 V（補 SS34 的壓降）。它同時供電給機身的 S2，電源架構見 [BOM](../../bom/voice-control-bom.md#電源架構)。5V/GND 兩條線經上蓋線槽往上穿；建議中間串一顆 JST-PH 2P，拆上蓋時才不會拉到線。
-3. 在上蓋裝回機身**之前**，用 4 顆 M2×5 自攻螺絲從上蓋內側把 pod 底座鎖上。
-4. 依序放入：喇叭（面朝下，坐在泡棉墊圈上，見「開口設計」）→ MAX98357A（放在 4 個 pad 上，用雙面膠固定）→ S3。S3 的 USB 端先斜著插進後牆開口，再放下前端，最後推到底貼住後牆。
-   - 在 WROOM 模組的金屬殼上貼一小塊 2–3 mm 泡棉。蓋上 lid 後泡棉會把板子壓住，走路時才不會在 1.7 mm 的間隙裡跳動。
-5. Lid：先在凹槽頂的 Ø7 淺槽放一片防塵網，再用一圈泡棉墊圈把 INMP441 貼上去。墊圈內徑約 3.5 mm，要整圈連續、壓緊，收音孔對準 lid 上的 Ø2 孔。6×6×7 按鍵從下方塞進凸台，把 `Button-Clip` 墊在按鍵下方，用 2 顆 M2×5 鎖住；按鍵腳朝兩側（±Z）折出後焊線。
-6. Lid 後緣先塞進後牆 lip 下方，再壓下前端，用 2 顆 M2×5 鎖住。螺絲離 Wi‑Fi 天線很近，建議改用尼龍螺絲。
-7. 照原本流程把上蓋裝回機身。
-
-## 檢查結果（2026-12-19，只用包絡模型，尚未實際列印）
-
-- 干涉：pod、lid、壓板、上蓋、電子包絡、原廠零件兩兩交集都是 0。
-- 運動：28 個韌體 keyframe，加上每腿 hip×foot 0–180° 全掃描，腿和 pod 的最小距離 8.7 mm（cute 姿態），沒有干涉。
-- 擋臉：從前方 45° 俯角看，pod 擋住 OLED 可見面積的 15%，60° 時擋 42%（原廠 0%）。
-- 重心：總重 +33～44 g（+15～16%，兩個獨立估算），站姿重心上移 6.2–6.6 mm、往前 1.6–1.7 mm，側向不變。站姿翻倒臨界角少 3–4°。
-- 動作穩定度：逐幀模擬 16 個動作，都沒有翻倒。變差最多的是 `freaky`（側傾時裕度 8.2 → 4.9 mm）和 `cute` 收回 stand 的瞬間（3.7 → 2.7 mm）。`wave` 反而變好，因為重心前移。`point` 兩份分析結論不同（一份裕度降到 −1.3 mm，一份維持約 24 mm，差在支撐面的判定方式），要實測。
-- 舵機：knee 峰值靜扭矩 +16～22%，最大約 0.61 kgf·cm（從趴姿站起），約為 MG90S 額定的 1/3。
-- 韌體建議（未實作）：大角度動作拆成小步、限制角速度，尤其是回 stand 和 freaky；行走時降低喇叭音量，避免和舵機啟動電流疊加到電池 3 A 上限。
-
-## 第二次審查（2026-12-19）
-
-已修正：
-
-| 問題 | 修正 |
-| --- | --- |
-| USB 開口 5 mm 高、牆厚 1.6 mm。插頭外殼比開口高，只能頂在牆外，板子沒推到底時接頭離外表面會超過 2 mm，插頭可能插不到底 | 開口加高到 5.9 mm，周圍後牆從外側削到 1.0 mm（`USB_WALL`）；組裝時 S3 推到底貼住後牆 |
-| 螺絲 pad 3.9 mm：M2×5 鑽進 3.73 mm，pad 頂只剩 0.17 mm，鎖緊時可能頂破地板 | `PAD_H` 4.5 mm，剩 0.8 mm；MAX 板跟著升高 0.6 mm，干涉檢查仍是 0 |
-| 按鍵凸台 12 mm：壓板螺絲孔外側只剩約 0.5 mm 塑膠，自攻時容易裂 | 凸台加大到 13→11 mm |
-| S3 只靠 lid 擋住，板面到 lid 有 1.7 mm 空隙，走路時會跳動 | 組裝步驟加上：WROOM 模組上貼 2–3 mm 泡棉 |
-| 焊線表沒說各腳在哪一排、22AWG 壓不進 JST-PH | 補上 J1/J3 腳位表、針尾焊法、PH 線材 |
-
-還沒解決，要使用者決定或實測：
-
-- **RGB LED 腳位**：韌體設 GPIO 48，和 YD-ESP32-S3 與 DevKitC-1 v1.0 相同；官方 v1.1 是 GPIO 38。買到 v1.1 時要改 `BUILTIN_LED_GPIO`。
-- **喇叭出音、麥克風回授**：已重新設計開口，見「開口設計」。實際音量、音質和回授程度仍要實測。
-- **USB 接頭位置**：副廠雙 USB-C 板的接頭可能凸出板邊。凸出的話，S3 要斜著放進去（見組裝第 4 步）；凸出超過 1 mm 時開口可能卡住，要實測。
-
-## 參考資料
-
-- [Espressif Microphone Design Guidelines](https://docs.espressif.com/projects/esp-sr/en/latest/esp32s3/audio_front_end/Espressif_Microphone_Design_Guidelines.html)
-- [Infineon AN557: MEMS microphone mechanical and acoustical implementation](https://www.mouser.com/pdfDocs/Infineon-AN557_MEMS_microphone_mechanical_and_acoustical_implementation-AN-v01_01-EN.pdf)
-- [ST AN4427: Gasket design for optimal acoustic performance in MEMS microphones](https://www.st.com/resource/en/application_note/dm00103201-gasket-design-for-optimal-acoustic-performance-in-mems-microphones-stmicroelectronics.pdf)
-- [How to Design a Micro Speaker Enclosure（CUI／Same Sky）](https://www.mouser.com/pdfDocs/how-to-design-a-micro-speaker-enclosure_mouser1.pdf)
+重新產生 STL 不會自動更新組裝 GLB 或動作資料。若調整尺寸，請同步 [R8 原始檔](../../../docs/assembly-r8/source/) 並重跑裝配與運動檢查。

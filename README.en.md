@@ -1,4 +1,9 @@
 # The Sesame Robot Project 
+
+> **Sesame Voice R8** · [Overview](README.md) · [BOM](hardware/bom/voice-control-bom.md) · [Print 17 parts](print-package/README.md) · [CAD and GLB](hardware/cad/voice-pod/README.md) · [Assembly](docs/assembly-r8/Sesame-R8-Assembly.pdf)
+>
+> The original Sesame reference follows below. For R8 use the two perfboards, battery frame, door, voice cover and tray in the linked package. Print part 15 twice. Physical validation is pending.
+
 ___
 ![License](https://img.shields.io/badge/License-APACHE2.0-yellow)
 ![Microcontroller](https://img.shields.io/badge/Microcontroller-ESP32-blue)

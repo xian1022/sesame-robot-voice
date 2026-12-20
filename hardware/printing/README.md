@@ -1,5 +1,10 @@
 # 3D Printing Guide
 
+> **Sesame Voice R8** · [Overview](../../README.md) · [BOM](../../hardware/bom/voice-control-bom.md) · [Print 17 parts](../../print-package/README.md) · [CAD and GLB](../../hardware/cad/voice-pod/README.md) · [Assembly](../../docs/assembly-r8/Sesame-R8-Assembly.pdf)
+>
+> The original Sesame reference follows below. For R8 use the two perfboards, battery frame, door, voice cover and tray in the linked package. Print part 15 twice. Physical validation is pending.
+
+
 Sesame is designed to be printed in **PLA**. Most parts print without supports, but the top cover needs supports in targeted areas. Below is a quick reference for each component:
 
 Note: There are 3 different top cover styles currently available. **Enclosed v91 is recommended** as it's the most modern design with magnetic hat mounts, covered display wires, and multicolor detail support. See [Top Covers](stl/top-covers/) for details on all styles.
